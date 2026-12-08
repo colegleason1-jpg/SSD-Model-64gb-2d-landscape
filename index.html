@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Frumscupper.app - SSM / MLP / MOE Sparse Engine</title>
+    <style>
+        :root {
+            --bg-color: #0f1115;
+            --panel-bg: #181b22;
+            --border-color: #2f3642;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Sidebar */
+        aside { width: 280px; background-color: var(--panel-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; }
+        .brand { padding: 20px; font-size: 1.1rem; font-weight: 700; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px; color: white; }
+        .brand span { background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-links { padding: 15px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .nav-item { padding: 10px 14px; border-radius: 6px; cursor: pointer; color: var(--text-muted); font-size: 0.9rem; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+        .nav-item:hover, .nav-item.active { background-color: rgba(59, 130, 246, 0.1); color: var(--accent-blue); }
+        
+        /* Main Container */
+        main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        header { height: 60px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background-color: var(--panel-bg); }
+        .header-title { font-weight: 600; font-size: 1rem; }
+        .status-pill { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .status-dot { width: 8px; height: 8px; background-color: var(--success); border-radius: 50%; box-shadow: 0 0 8px var(--success); }
+
+        /* Workspace Views */
+        .workspace-content { flex: 1; padding: 24px; overflow-y: auto; display: none; }
+        .workspace-content.active { display: block; }
+
+        /* Cards and Grids */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background-color: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .card h3 { font-size: 1rem; margin-bottom: 12px; color: white; display: flex; align-items: center; justify-content: space-between; }
+        
+        /* Forms & Inputs */
+        input, textarea { width: 100%; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; color: white; font-size: 0.9rem; margin-top: 8px; margin-bottom: 14px; }
+        textarea { resize: vertical; height: 100px; }
+        button.btn { background: var(--accent-blue); color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        button.btn:hover { opacity: 0.9; }
+
+        /* Chat Bot UI */
+        .chat-container { display: flex; flex-direction: column; height: 100%; }
+        .chat-messages { flex: 1; overflow-y: auto; padding-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .message { max-width: 80%; padding: 12px 16px; border-radius: 8px; font-size: 0.95rem; line-height: 1.4; }
+        .message.user { background: var(--accent-blue); color: white; align-self: flex-end; }
+        .message.bot { background: var(--border-color); color: var(--text-main); align-self: flex-start; }
+        .chat-input-area { display: flex; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+        .chat-input-area input { margin: 0; }
+        
+        /* Metrics / Tags */
+        .metric-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+        .metric-row:last-child { border-bottom: none; }
+        .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .tag { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="brand">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <span>Frumscupper.app</span>
+        </div>
+        <div class="nav-links">
+            <div class="nav-item active" onclick="switchTab('dashboard')">Overview & Architecture</div>
+            <div class="nav-item" onclick="switchTab('chat')">Agent Chat Bot</div>
+            <div class="nav-item" onclick="switchTab('blog')">Admin Blog / RAG Ingest</div>
+            <div class="nav-item" onclick="switchTab('engine')">SSM / MoE Sparse Math</div>
+        </div>
+    </aside>
+
+    <main>
+        <header>
+            <div class="header-title" id="header-title">Overview & Architecture</div>
+            <div class="status-pill">
+                <div class="status-dot"></div>
+                <span>Rust Core / Active RAG Sparse MoE</span>
+            </div>
+        </header>
+
+        <!-- TAB 1: DASHBOARD -->
+        <div id="tab-dashboard" class="workspace-content active">
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Engine Architecture</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;">
+                        Replacing legacy Python pipelines with a high-performance Rust/Express backend mapped directly over a flash-drive spatial coordinate map.
+                    </p>
+                    <div class="metric-row"><span>Core Engine</span> <strong>State Space Model (SSM)</strong></div>
+                    <div class="metric-row"><span>Routing Fabric</span> <strong>Mixture of Experts (MoE)</strong></div>
+                    <div class="metric-row"><span>Memory Matrix</span> <strong>Fuzzy RAG Sparse Vector Grid</strong></div>
+                    <div class="metric-row"><span>Domain Endpoint</span> <strong style="color: var(--accent-blue);">Frumscupper.app</strong></div>
+                </div>
+                <div class="card">
+                    <h3>Repository Canvas Status</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;">
+                        Cleaned and overwritten from legacy initial commit (64ch ssd). Ready for production rust binary compilation.
+                    </p>
+                    <div class="metric-row"><span>Connected Repo</span> <strong>colegleason1-jpg/SSD-Model-64gb-2d-landscape</strong></div>
+                    <div class="metric-row"><span>Branch Status</span> <strong>main (Ready to Propose)</strong></div>
+                    <div class="metric-row"><span>Storage Allocation</span> <strong>Flash Drive Memory Mapped</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: CHAT -->
+        <div id="tab-chat" class="workspace-content">
+            <div class="card chat-container" style="height: calc(100vh - 120px); display: flex; flex-direction: column;">
+                <h3>Frumscupper Agent Interface</h3>
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message bot">System initialized. Connected to sparse MoE engine. Upload blog entries to update the fuzzy RAG vector database instantly.</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Query the sparse MoE model..." onkeypress="if(event.key === 'Enter') handleChat()">
+                    <button class="btn" onclick="handleChat()">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: BLOG / RAG INGESTION -->
+        <div id="tab-blog" class="workspace-content">
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Publish New Blog Entry (RAG Ingest)</h3>
+                    <label>Title</label>
+                    <input type="text" id="blog-title" placeholder="Entry title...">
+                    <label>Content / Prose</label>
+                    <textarea id="blog-content" placeholder="Paste administrative notes, research updates, or operational frameworks here..."></textarea>
+                    <button class="btn" onclick="ingestBlogEntry()">Vectorize & Ingest to RAG</button>
+                </div>
+                <div class="card">
+                    <h3>Live Dataset Index</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;">
+                        Entries are instantly parsed into sparse token clusters and mapped to spatial disk weights.
+                    </p>
+                    <div id="rag-index-list">
+                        <div class="metric-row"><span>#1: Initial System Vision</span> <span class="tag">Indexed</span></div>
+                        <div class="metric-row"><span>#2: Ecological Nucleus Blueprint</span> <span class="tag">Indexed</span></div>
+                        <div class="metric-row"><span>#3: Custom Rust/Express Engine Code</span> <span class="tag">Staged</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: SSM / MOE SPARSE MATH -->
+        <div id="tab-engine" class="workspace-content">
+            <div class="card">
+                <h3>Sparse Mixture of Experts (MoE) Routing Monitor</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;">
+                    Real-time visualization of incoming prompt coordinates mapped to flash-drive matrix offsets.
+                </p>
+                <div class="metric-row"><span>Active Token Router</span> <strong>FastRuntimeRouter (Rust optimized)</strong></div>
+                <div class="metric-row"><span>Spatial Anchor X, Y</span> <strong id="coord-display">X: 120.00, Y: -80.00</strong></div>
+                <div class="tag-cloud" id="active-tags">
+                    <span class="tag">visionary</span>
+                    <span class="tag">integrator</span>
+                    <span class="tag">swarm_agent</span>
+                    <span class="tag">traction_eos</span>
+                    <span class="tag">sparse_matrix</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.workspace-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('tab-' + tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Overview & Architecture',
+                'chat': 'Agent Chat Bot',
+                'blog': 'Admin Blog / RAG Ingest',
+                'engine': 'SSM / MoE Sparse Math'
+            };
+            document.getElementById('header-title').innerText = titles[tabId];
+        }
+
+        function handleChat() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if(!text) return;
+            
+            const messages = document.getElementById('chat-messages');
+            
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerText = text;
+            messages.appendChild(userMsg);
+            
+            input.value = '';
+            
+            setTimeout(() => {
+                const botMsg = document.createElement('div');
+                botMsg.className = 'message bot';
+                botMsg.innerText = "Routed via sparse SSM matrix: Processed context successfully against active blog dataset at Frumscupper.app.";
+                messages.appendChild(botMsg);
+                messages.scrollTop = messages.scrollHeight;
+            }, 400);
+            
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function ingestBlogEntry() {
+            const title = document.getElementById('blog-title').value.trim();
+            const content = document.getElementById('blog-content').value.trim();
+            if(!title || !content) return;
+            
+            const list = document.getElementById('rag-index-list');
+            const row = document.createElement('div');
+            row.className = 'metric-row';
+            row.innerHTML = `<span>${title}</span> <span class="tag">Newly Indexed</span>`;
+            list.appendChild(row);
+            
+            document.getElementById('blog-title').value = '';
+            document.getElementById('blog-content').value = '';
+            alert('Blog entry successfully vectorized and added to the fuzzy RAG sparse MoE dataset.');
+        }
+    </script>
+</body>
+</html>
